@@ -583,6 +583,27 @@
       .decision .td { color: var(--ink-2); font-size: 13.5px; margin: 4px 0 10px; }
       .decision .dstate { font-size: 13px; font-weight: 700; margin-top: 8px; min-height: 20px; }
       .decision .dstate.approved { color: var(--green); } .decision .dstate.held, .decision .dstate.declined { color: var(--red); }
+      /* ---------- Decision lifecycle: Recorded -> Fulfilled -> swipe away ---------- */
+      .decision.is-recorded .td, .decision.is-recorded .btnrow,
+      .decision.is-fulfilled .td, .decision.is-fulfilled .btnrow { display: none; }
+      .decision.is-recorded, .decision.is-fulfilled { padding-top: 12px; padding-bottom: 12px; }
+      .decision .dstate.recorded, .cal-dec .cal-dstate.recorded { color: var(--gold); }
+      .decision .dstate.fulfilled, .cal-dec .cal-dstate.fulfilled { color: var(--green); }
+      .decision.is-fulfilled, .clip.is-fulfilled { position: relative; touch-action: pan-y; }
+      .decision.is-swiping, .clip.is-swiping { transition: none !important; }
+      .decision.is-leaving, .clip.is-leaving { transition: transform .28s ease, opacity .28s ease !important; }
+      .is-dismissed { display: none !important; }
+      .lifecycle-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+      .lifecycle-actions .swipe-hint { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      .lifecycle-dismiss { appearance: none; flex: none; width: 30px; height: 30px; min-height: 30px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--muted); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .lifecycle-dismiss:hover, .lifecycle-dismiss:focus-visible { border-color: var(--green); color: var(--green); }
+      .cal-dec.is-recorded .td, .cal-dec.is-recorded .btnrow,
+      .cal-dec.is-fulfilled .td, .cal-dec.is-fulfilled .btnrow { display: none; }
+      .clip.is-recorded, .clip.is-fulfilled { grid-template-columns: 1fr; }
+      .clip.is-recorded .thumb, .clip.is-recorded .cap, .clip.is-recorded .meta,
+      .clip.is-fulfilled .thumb, .clip.is-fulfilled .cap, .clip.is-fulfilled .meta { display: none; }
+      .clip.is-recorded .cal-dec, .clip.is-fulfilled .cal-dec { margin-top: 6px; border-top: none; padding-top: 0; }
+      @media (prefers-reduced-motion: reduce) { .decision.is-leaving, .clip.is-leaving { transition: none !important; } }
       .task { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line-soft); }
       .task:first-of-type { border-top: none; padding-top: 0; }
       .task .tick { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--line); margin-top: 1px; position: relative; background: var(--panel-2); }
@@ -1386,16 +1407,17 @@
         <div class="split">
           <div class="box">
             <h3>Open decisions</h3>
-            <div class="decision" data-decision="Facebook and Instagram whitelist via DistroKid">
-              <div class="tt"><span>DistroKid whitelist · Facebook &amp; Instagram</span><span class="due">Open</span></div>
+            <div class="decision is-fulfilled" id="card-distrokid-whitelist-facebook-and-instagram" data-decision="Facebook and Instagram whitelist via DistroKid" data-state="fulfilled" data-decision-made="Approved · recorded Nov 28, 3:19 PM PT">
+              <div class="tt"><span>DistroKid whitelist · Facebook &amp; Instagram</span><span class="due">Fulfilled</span></div>
               <div class="td">Whitelist CCC on Meta so our music stops getting flagged. YouTube claims stay.</div>
-              <div class="btnrow"><button class="btn small" type="button" data-call="Approve">Approve</button><button class="btn small red-ghost" type="button" data-call="Hold">Hold</button><button class="btn small red-ghost" type="button" data-call="Decline">Decline</button></div>
-              <div class="dstate" aria-live="polite"></div>
+              <div class="dstate fulfilled" aria-live="polite">✓ Fulfilled · Approved · recorded Nov 28, 3:19 PM PT · Reply sent to DistroKid Nov 28</div>
+              <div class="lifecycle-actions"><span class="swipe-hint">Swipe right to dismiss</span><button class="lifecycle-dismiss" type="button" aria-label="Dismiss this fulfilled card" title="Dismiss">×</button></div>
             </div>
-            <div class="task" style="margin-top:16px;">
-              <div class="tick"></div>
-              <div><div class="tt">Accounts Center story-share check</div><div class="td">Task, not a decision · verify story sharing goes to the CCC Facebook Page, not David's personal profile, before the first mirrored story.</div></div>
-              <div class="due">Before<br />Sat Nov 28</div>
+            <div class="decision is-fulfilled" id="card-accounts-center-story-share-check" data-decision="Accounts Center story-share check" data-state="fulfilled" data-decision-made="Check completed">
+              <div class="tt"><span>Accounts Center story-share check</span><span class="due">Fulfilled</span></div>
+              <div class="td">Task, not a decision · verify story sharing goes to the CCC Facebook Page, not David's personal profile, before the first mirrored story.</div>
+              <div class="dstate fulfilled" aria-live="polite">✓ Fulfilled · Check complete · Story share destination is David's personal profile, auto-share OFF · Settings left untouched · Facebook stories posted natively as Page stories</div>
+              <div class="lifecycle-actions"><span class="swipe-hint">Swipe right to dismiss</span><button class="lifecycle-dismiss" type="button" aria-label="Dismiss this fulfilled card" title="Dismiss">×</button></div>
             </div>
             <div class="task">
               <div class="tick"></div>
@@ -2079,23 +2101,18 @@
         });
         renderDecidingAs();
         document.querySelectorAll('.decision').forEach(function (dec) {
+          if (dec.getAttribute('data-state') === 'fulfilled' || dec.classList.contains('is-fulfilled')) return;
           var name = dec.getAttribute('data-decision');
           var state = dec.querySelector('.dstate');
           dec.querySelectorAll('[data-call]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               var call = btn.getAttribute('data-call');
               var now = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
-              var isDecline = call === 'Decline';
-              var base = (isDecline ? '\u2715 Declined' : (call === 'Approve' ? '\u2713 Approved' : '\u25A0 On hold')) + ' \u00B7 recorded ' + now + ' PT';
-              var interimText = isDecline ?
-                base + ' \u00B7 Clearing this card from the board \u00B7 Recording to the decision log.' :
-                base + ' \u00B7 Recording to the decision log.';
-              var sentText = isDecline ?
-                base + ' \u00B7 Clearing this card from the board \u00B7 Saved to the decision log.' :
-                base + '. Saved to the decision log.';
-              var failedText = isDecline ?
-                base + ' \u00B7 Clearing this card from the board \u00B7 Could not save to the decision log.' :
-                base + '. Could not save to the decision log.';
+              var label = call === 'Decline' ? '\u2715 Declined' : (call === 'Approve' ? '\u2713 Approved' : (call === 'Make changes' ? '\u270E Changes requested' : '\u25A0 On hold'));
+              var base = '\u25CF Recorded \u00B7 ' + label + ' \u00B7 ' + now + ' PT';
+              var interimText = base + ' \u00B7 Recording to the decision log.';
+              var sentText = base + ' \u00B7 Saved to the decision log. Muse will complete it, then this card turns Fulfilled.';
+              var failedText = base + ' \u00B7 Could not save to the decision log.';
               var detailEl = dec.querySelector('.td');
               var detail = detailEl ? detailEl.textContent.replace(/\s+/g, ' ').trim() : '';
               var cardid = dec.getAttribute('id') || '';
@@ -2108,14 +2125,23 @@
                   body: new URLSearchParams({ action: 'decision', who: decidingAs, card: name, detail: detail, decision: call, cardid: cardid })
                 });
               } catch (e) { decisionPost = null; }
-              state.textContent = interimText;
-              state.className = 'dstate ' + (isDecline ? 'declined' : (call === 'Approve' ? 'approved' : 'held'));
-              if (isDecline) {
-                setTimeout(function () { if (dec.parentNode) dec.parentNode.removeChild(dec); }, 1100);
+              /* Collapse into the slim Recorded state at tap time. Never mark
+                 Fulfilled here: only Muse flips a card to Fulfilled, in the
+                 dashboard update that follows actually completing the action. */
+              dec.classList.add('is-recorded');
+              dec.setAttribute('data-state', 'recorded');
+              var dueEl = dec.querySelector('.due');
+              if (dueEl) dueEl.textContent = 'Recorded';
+              if (cardid) {
+                try { window.localStorage.setItem('ccc-recorded-' + cardid, JSON.stringify({ call: call, label: label, when: now + ' PT', who: decidingAs })); } catch (e) {}
+              }
+              if (state) {
+                state.textContent = interimText;
+                state.className = 'dstate recorded';
               }
               if (decisionPost && decisionPost.then) {
-                decisionPost.then(function () { state.textContent = sentText; }, function () { state.textContent = failedText; });
-              } else {
+                decisionPost.then(function () { if (state) state.textContent = sentText; }, function () { if (state) state.textContent = failedText; });
+              } else if (state) {
                 state.textContent = failedText;
               }
             });
@@ -3096,8 +3122,11 @@
         function pendingCount() {
           var n = 0;
           document.querySelectorAll('.decision').forEach(function (dec) {
-            var st = dec.querySelector('.dstate');
-            if (!st || !st.textContent.trim()) n++;
+            if (dec.classList.contains('is-recorded') || dec.classList.contains('is-fulfilled') || dec.classList.contains('is-dismissed')) return;
+            var st = dec.getAttribute('data-state');
+            if (st === 'recorded' || st === 'fulfilled') return;
+            var stateEl = dec.querySelector('.dstate');
+            if (!stateEl || !stateEl.textContent.trim()) n++;
           });
           return n;
         }
@@ -3328,6 +3357,7 @@
           root.querySelectorAll('.cal-dec').forEach(function (dec) {
             if (dec.getAttribute('data-bound') === '1') return;
             dec.setAttribute('data-bound', '1');
+            if (dec.getAttribute('data-state') === 'fulfilled' || dec.classList.contains('is-fulfilled')) return;
             var name = dec.getAttribute('data-decision');
             var state = dec.querySelector('.cal-dstate');
             var detailEl = dec.querySelector('.td');
@@ -3338,21 +3368,30 @@
               btn.addEventListener('click', function () {
                 var call = btn.getAttribute('data-cal-call');
                 var now = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
-                var isDecline = call === 'Decline';
-                var label = isDecline ? '\u2715 Declined' : (call === 'Approve' ? '\u2713 Approved' : '\u270E Changes requested');
-                var base = label + ' \u00B7 recorded ' + now + ' PT';
-                var interimText = isDecline ? base + ' \u00B7 Clearing this card from the calendar \u00B7 Recording to the decision log.' : base + ' \u00B7 Recording to the decision log.';
-                var sentText = isDecline ? base + ' \u00B7 Clearing this card from the calendar \u00B7 Saved to the decision log.' : base + '. Saved to the decision log.';
-                var failedText = isDecline ? base + ' \u00B7 Clearing this card from the calendar \u00B7 Could not save to the decision log.' : base + '. Could not save to the decision log.';
+                var label = call === 'Decline' ? '\u2715 Declined' : (call === 'Approve' ? '\u2713 Approved' : (call === 'Hold' ? '\u25A0 On hold' : '\u270E Changes requested'));
+                var base = '\u25CF Recorded \u00B7 ' + label + ' \u00B7 ' + now + ' PT';
+                var interimText = base + ' \u00B7 Recording to the decision log.';
+                var sentText = base + ' \u00B7 Saved to the decision log. Muse will complete it, then this card turns Fulfilled.';
+                var failedText = base + ' \u00B7 Could not save to the decision log.';
                 var post = null;
                 try {
                   post = fetch(CAL_DECISION_BRIDGE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ action: 'decision', who: calDecidingAs(), card: name, detail: detail, decision: call, cardid: cardid }) });
                 } catch (e) { post = null; }
-                state.textContent = interimText;
-                state.className = 'cal-dstate ' + (isDecline ? 'declined' : (call === 'Approve' ? 'approved' : 'changes'));
-                if (isDecline && clipEl) { setTimeout(function () { if (clipEl.parentNode) clipEl.parentNode.removeChild(clipEl); }, 1100); }
-                if (post && post.then) { post.then(function () { state.textContent = sentText; }, function () { state.textContent = failedText; }); }
-                else { state.textContent = failedText; }
+                /* Collapse into the slim Recorded state at tap time (same
+                   lifecycle as Team & Decisions). Fulfilled is only ever set
+                   by Muse in a later dashboard update, never at tap time. */
+                dec.classList.add('is-recorded');
+                dec.setAttribute('data-state', 'recorded');
+                if (clipEl) { clipEl.classList.add('is-recorded'); clipEl.setAttribute('data-state', 'recorded'); }
+                if (cardid) {
+                  try { window.localStorage.setItem('ccc-recorded-' + cardid, JSON.stringify({ call: call, label: label, when: now + ' PT', who: calDecidingAs() })); } catch (e) {}
+                }
+                if (state) {
+                  state.textContent = interimText;
+                  state.className = 'cal-dstate recorded';
+                }
+                if (post && post.then) { post.then(function () { if (state) state.textContent = sentText; }, function () { if (state) state.textContent = failedText; }); }
+                else if (state) { state.textContent = failedText; }
               });
             });
           });
@@ -3368,6 +3407,19 @@
           } else {
             d.clips.forEach(function (c) {
               if (c.review) {
+                if (c.fulfilled) {
+                  /* Muse sets c.fulfilled (plus c.decisionMade) only in the
+                     dashboard update AFTER the decision was seen in the log
+                     and the action completed — never at tap time. */
+                  html += '<div class="clip cal-review is-fulfilled" id="' + c.id + '" data-state="fulfilled"><div class="thumb ' + c.thumbClass + '" role="img" aria-label="Cover frame for ' + c.title + '"></div><div>' +
+                    '<div class="ctime">' + c.time + ' \u00B7 ' + c.vibe + '</div><h4>' + c.title + '<span class="kind-badge post">Post</span></h4>' +
+                    '<p class="cap">' + c.cap + '</p>' +
+                    '<div class="meta"><span>' + c.stats + '</span><span class="pin ' + c.pin[0] + '">' + c.pin[1] + '</span></div>' +
+                    '<div class="cal-dec is-fulfilled" data-decision="' + c.decisionName + '" data-state="fulfilled" data-decision-made="' + (c.decisionMade || '') + '"><div class="td">' + c.detail + '</div>' +
+                    '<div class="cal-dstate fulfilled" aria-live="polite">\u2713 Fulfilled' + (c.decisionMade ? ' \u00B7 ' + c.decisionMade : '') + '</div>' +
+                    '<div class="lifecycle-actions"><span class="swipe-hint">Swipe right to dismiss</span><button class="lifecycle-dismiss" type="button" aria-label="Dismiss this fulfilled card" title="Dismiss">\u00D7</button></div></div></div></div>';
+                  return;
+                }
                 html += '<div class="clip cal-review" id="' + c.id + '"><div class="thumb ' + c.thumbClass + '" role="img" aria-label="Cover frame for ' + c.title + '"></div><div>' +
                   '<div class="ctime">' + c.time + ' \u00B7 ' + c.vibe + '</div><h4>' + c.title + '<span class="kind-badge post">Post</span></h4>' +
                   '<p class="cap">' + c.cap + '</p>' +
@@ -3564,6 +3616,167 @@
         setTimeout(patchPendingThumbs, 300);
 
         renderSummary();
+      })();
+    </script>
+    <script>
+      (function () {
+        /* Decision lifecycle, step 2: Fulfilled + dismissal.
+           A card becomes Fulfilled ONLY when its markup says so
+           (data-state="fulfilled" / .is-fulfilled, set by Muse in the
+           dashboard update after the decision was seen in the log and the
+           action completed). This script never promotes a Recorded card to
+           Fulfilled on its own. It restores the slim Recorded state after a
+           reload (from the per-card localStorage note the tap handlers
+           write), wires swipe-right + X dismissal on Fulfilled cards, and
+           keeps dismissed cards hidden per cardId on this device. */
+        function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+        function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+        function isDismissed(id) { return !!id && lsGet('ccc-dismissed-' + id) === '1'; }
+        function recordedFor(id) {
+          if (!id) return null;
+          var raw = lsGet('ccc-recorded-' + id);
+          if (!raw) return null;
+          try { return JSON.parse(raw); } catch (e) { return null; }
+        }
+        function dismissCard(host, id) {
+          if (!host) return;
+          if (id) lsSet('ccc-dismissed-' + id, '1');
+          host.classList.add('is-leaving');
+          host.style.transform = 'translateX(48px)';
+          host.style.opacity = '0';
+          setTimeout(function () { host.classList.add('is-dismissed'); host.style.transform = ''; host.style.opacity = ''; }, 240);
+        }
+        function bindSwipe(host, id) {
+          if (!host || host.getAttribute('data-swipe-bound') === '1') return;
+          host.setAttribute('data-swipe-bound', '1');
+          var startX = null, startY = null, dx = 0, tracking = false;
+          host.addEventListener('pointerdown', function (e) {
+            if (e.target && e.target.closest && e.target.closest('button, a, .talk-btn, .lifecycle-dismiss')) return;
+            startX = e.clientX; startY = e.clientY; dx = 0; tracking = true;
+          });
+          host.addEventListener('pointermove', function (e) {
+            if (!tracking || startX === null) return;
+            var mx = e.clientX - startX, my = e.clientY - startY;
+            if (Math.abs(my) > 14 && Math.abs(my) > Math.abs(mx)) { tracking = false; host.classList.remove('is-swiping'); host.style.transform = ''; host.style.opacity = ''; return; }
+            dx = Math.max(0, mx);
+            if (dx > 4) {
+              host.classList.add('is-swiping');
+              host.style.transform = 'translateX(' + dx + 'px)';
+              host.style.opacity = String(Math.max(0.35, 1 - dx / 320));
+            }
+          });
+          function endSwipe() {
+            if (!tracking) return;
+            tracking = false;
+            host.classList.remove('is-swiping');
+            if (dx >= 72) { dismissCard(host, id); }
+            else { host.classList.add('is-leaving'); host.style.transform = ''; host.style.opacity = ''; setTimeout(function () { host.classList.remove('is-leaving'); }, 300); }
+            startX = null; dx = 0;
+          }
+          host.addEventListener('pointerup', endSwipe);
+          host.addEventListener('pointercancel', endSwipe);
+        }
+        function ensureDismissUI(host, decEl) {
+          var scope = decEl || host;
+          var actions = scope.querySelector('.lifecycle-actions');
+          if (!actions) {
+            actions = document.createElement('div');
+            actions.className = 'lifecycle-actions';
+            actions.innerHTML = '<span class="swipe-hint">Swipe right to dismiss</span><button class="lifecycle-dismiss" type="button" aria-label="Dismiss this fulfilled card" title="Dismiss">\u00D7</button>';
+            scope.appendChild(actions);
+          }
+          var x = actions.querySelector('.lifecycle-dismiss');
+          if (x && x.getAttribute('data-bound') !== '1') {
+            x.setAttribute('data-bound', '1');
+            x.addEventListener('click', function (e) { e.stopPropagation(); dismissCard(host, host.id || ''); });
+          }
+        }
+        function applyDecision(dec) {
+          var host = dec;
+          var id = dec.id || '';
+          if (isDismissed(id)) { dec.classList.add('is-dismissed'); return; }
+          var fulfilled = dec.getAttribute('data-state') === 'fulfilled' || dec.classList.contains('is-fulfilled');
+          if (fulfilled) {
+            dec.classList.add('is-fulfilled');
+            var due = dec.querySelector('.due'); if (due) due.textContent = 'Fulfilled';
+            var st = dec.querySelector('.dstate');
+            if (st && !st.textContent.trim()) {
+              var made = dec.getAttribute('data-decision-made') || '';
+              st.textContent = '\u2713 Fulfilled' + (made ? ' \u00B7 ' + made : '');
+              st.className = 'dstate fulfilled';
+            }
+            ensureDismissUI(dec, dec);
+            bindSwipe(dec, id);
+            return;
+          }
+          if (dec.classList.contains('is-recorded')) return;
+          var rec = recordedFor(id);
+          if (rec) {
+            dec.classList.add('is-recorded');
+            dec.setAttribute('data-state', 'recorded');
+            var due2 = dec.querySelector('.due'); if (due2) due2.textContent = 'Recorded';
+            var st2 = dec.querySelector('.dstate');
+            if (st2) {
+              st2.textContent = '\u25CF Recorded \u00B7 ' + (rec.label || rec.call || 'Decision') + ' \u00B7 ' + (rec.when || '') + ' \u00B7 Saved to the decision log. Muse will complete it, then this card turns Fulfilled.';
+              st2.className = 'dstate recorded';
+            }
+          }
+        }
+        function applyCalDec(dec) {
+          var clip = dec.closest ? dec.closest('.clip') : null;
+          var host = clip || dec;
+          var id = clip ? (clip.id || '') : '';
+          if (isDismissed(id)) { host.classList.add('is-dismissed'); return; }
+          var fulfilled = dec.getAttribute('data-state') === 'fulfilled' || dec.classList.contains('is-fulfilled') || (clip && (clip.getAttribute('data-state') === 'fulfilled' || clip.classList.contains('is-fulfilled')));
+          if (fulfilled) {
+            dec.classList.add('is-fulfilled');
+            if (clip) clip.classList.add('is-fulfilled');
+            var st = dec.querySelector('.cal-dstate');
+            if (st && !st.textContent.trim()) {
+              var made = dec.getAttribute('data-decision-made') || '';
+              st.textContent = '\u2713 Fulfilled' + (made ? ' \u00B7 ' + made : '');
+              st.className = 'cal-dstate fulfilled';
+            }
+            ensureDismissUI(host, dec);
+            bindSwipe(host, id);
+            return;
+          }
+          if (dec.classList.contains('is-recorded')) return;
+          var rec = recordedFor(id);
+          if (rec) {
+            dec.classList.add('is-recorded');
+            dec.setAttribute('data-state', 'recorded');
+            if (clip) { clip.classList.add('is-recorded'); clip.setAttribute('data-state', 'recorded'); }
+            var st2 = dec.querySelector('.cal-dstate');
+            if (st2) {
+              st2.textContent = '\u25CF Recorded \u00B7 ' + (rec.label || rec.call || 'Decision') + ' \u00B7 ' + (rec.when || '') + ' \u00B7 Saved to the decision log. Muse will complete it, then this card turns Fulfilled.';
+              st2.className = 'cal-dstate recorded';
+            }
+          }
+        }
+        function applyAll(root) {
+          (root || document).querySelectorAll('.decision').forEach(applyDecision);
+          (root || document).querySelectorAll('.cal-dec').forEach(applyCalDec);
+        }
+        applyAll(document);
+        /* Calendar review cards render on demand — pick them up as they appear. */
+        var pending = false;
+        var obs = new MutationObserver(function (muts) {
+          if (pending) return;
+          var relevant = false;
+          for (var m = 0; m < muts.length && !relevant; m++) {
+            var added = muts[m].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+              var n = added[j];
+              if (n.nodeType !== 1) continue;
+              if ((n.matches && n.matches('.decision, .cal-dec, .clip')) || (n.querySelector && n.querySelector('.decision, .cal-dec'))) { relevant = true; break; }
+            }
+          }
+          if (!relevant) return;
+          pending = true;
+          setTimeout(function () { pending = false; applyAll(document); }, 120);
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
   </body>

@@ -636,6 +636,12 @@
       @keyframes runPulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
       button.pill { font: inherit; cursor: pointer; }
       button.pill:hover, button.pill:focus-visible { border-color: var(--gold); color: var(--ink); }
+      /* Notifications: a handled one crosses out, then clears away */
+      #alerts .pill { transition: opacity .35s ease; }
+      #alerts .pill.notif-done { text-decoration: line-through; opacity: .5; pointer-events: none; }
+      #alerts .pill.notif-gone { opacity: 0; }
+      .alerts-clear { color: var(--muted); font-size: 13.5px; margin: 0; }
+      @media (prefers-reduced-motion: reduce) { #alerts .pill { transition: none; } }
       @media (max-width: 720px) { .run-grid .run-box { flex-basis: 84vw; } .run-item { flex-wrap: wrap; } .run-item .due { margin-left: 0; text-align: left; padding-left: 0; width: 100%; } }
       @media (prefers-reduced-motion: reduce) { .run-grid { scroll-behavior: auto; } }
       @media (prefers-reduced-motion: reduce) { .run-status.live .rdot { animation: none; } }
@@ -786,7 +792,6 @@
               </div>
             </div>
             <p class="tagline"><strong>Two brothers. One mission.</strong> Die daily. Live forever.</p>
-            <p class="daily-line" id="dailyLine">Loading today's line…</p>
           </div>
           <div class="theme-toggle">
               <span class="theme-toggle-label" id="themeToggleLabel">Appearance</span>
@@ -795,11 +800,6 @@
                 <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Dark</button>
               </div>
             </div>
-        </div>
-        <div class="statusline">
-          <button class="pill" type="button" id="approvalsPill"><span class="dot gold"></span> <span id="approvalsPillText">Checking what is waiting on you…</span></button>
-          <button class="pill" type="button" id="nextPostPill"><span class="dot"></span> <span id="nextPostPillText">Next post: checking the schedule…</span></button>
-          <button class="pill" type="button" id="runningPill"><span class="dot"></span> 14 things running now · tap to view</button>
         </div>
         <div class="quicklinks" aria-label="Quick links">
           <a class="qlink" href="https://app.notion.com/p/CCC-Operating-System-CCC-OS-3acec43300ce804cbc0cfd64efd3930d" target="_blank" rel="noopener noreferrer" aria-label="Notion — CCC Operating System" title="Notion — CCC Operating System"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4" fill="#ffffff" stroke="rgba(120,120,120,.45)"/><path d="M8.6 16.4V7.6l6.8 8.8V7.6" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"/></svg></a>
@@ -830,6 +830,18 @@
       </div></div>
 
     <div class="wrap">
+
+      <!-- NOTIFICATIONS -->
+      <section id="alerts" style="margin-top:44px;">
+        <div class="sec-head"><h2>Notifications</h2><span class="note">What needs you, where the week stands, and what is in motion</span></div>
+        <div class="box">
+          <div class="statusline" style="margin-top:0;">
+            <button class="pill" type="button" id="approvalsPill"><span class="dot gold"></span> <span id="approvalsPillText">Checking what is waiting on you…</span></button>
+            <button class="pill" type="button" id="nextPostPill"><span class="dot"></span> <span id="nextPostPillText">Next post: checking the schedule…</span></button>
+            <button class="pill" type="button" id="runningPill"><span class="dot"></span> 14 things running now · tap to view</button>
+          </div>
+        </div>
+      </section>
 
       <!-- LIVE NUMBERS -->
       <section id="live" style="margin-top:44px;">
@@ -2120,7 +2132,7 @@
         function byId(id) { return document.getElementById(id); }
         function byLabel(label) { return wrap.querySelector('section[aria-label="' + label + '"]'); }
         var groups = [
-          { id: 'overview', tone: 'gold', sections: [byId('live'), byId('running'), byId('spotlight'), byLabel('Song of the day')] },
+          { id: 'overview', tone: 'gold', sections: [byId('alerts'), byId('live'), byId('running'), byId('spotlight'), byLabel('Song of the day')] },
           { id: 'analytics', tone: 'teal', sections: [byId('analytics'), byId('tests')] },
           { id: 'week', tone: 'blue', sections: [byId('week'), byId('model')] },
           { id: 'creative', tone: 'creative', sections: [byId('creative')] },
@@ -3124,6 +3136,42 @@
           if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
           var sec = document.getElementById('running');
           if (sec) setTimeout(function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 90);
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        // Notifications are live: each pill already jumps to the place it
+        // points at (its own handler above). Once tapped, the notification
+        // counts as handled — it crosses out, fades, and clears out of the
+        // Notifications card, so only unhandled ones stay. When all three
+        // are handled, the card says so. Session-only state, nothing saved.
+        var line = document.querySelector('#alerts .statusline');
+        if (!line) return;
+        var pills = Array.prototype.slice.call(line.querySelectorAll('.pill'));
+        if (!pills.length) return;
+        function checkEmpty() {
+          var anyLeft = pills.some(function (p) { return p.style.display !== 'none'; });
+          if (anyLeft) return;
+          if (document.getElementById('alertsClearNote')) return;
+          var note = document.createElement('p');
+          note.id = 'alertsClearNote';
+          note.className = 'alerts-clear';
+          note.textContent = 'All caught up — nothing waiting on you right now.';
+          line.appendChild(note);
+        }
+        pills.forEach(function (pill) {
+          pill.addEventListener('click', function () {
+            if (pill.classList.contains('notif-done')) return;
+            pill.classList.add('notif-done');
+            setTimeout(function () {
+              pill.classList.add('notif-gone');
+              setTimeout(function () {
+                pill.style.display = 'none';
+                checkEmpty();
+              }, 380);
+            }, 900);
+          });
         });
       })();
     </script>

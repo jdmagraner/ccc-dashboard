@@ -574,7 +574,7 @@
 
       /* ---------- Decisions ---------- */
       .split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
-      .box { background: var(--panel); border: 1px solid var(--line); padding: 30px; }
+      .box { background: var(--panel); border: 1px solid var(--line); padding: 30px; min-width: 0; }
       .box h3 { font-size: 17px; margin-bottom: 12px; }
       .decision { border-top: 1px solid var(--line-soft); padding: 14px 0; }
       .decision:first-of-type { border-top: none; padding-top: 0; }
@@ -777,7 +777,7 @@
       @media (max-width: 720px) {
         .live-grid, .countdowns { grid-template-columns: 1fr; }
         .tests-strip { grid-template-columns: 1fr; }
-        .team, .split { grid-template-columns: 1fr; }
+        .team, .split { grid-template-columns: minmax(0, 1fr); }
         .week { grid-template-columns: 1fr 1fr; }
         .albums, .channels, .song-grid { grid-template-columns: 1fr; }
         .brand-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "toggle" "brand"; row-gap: 20px; }

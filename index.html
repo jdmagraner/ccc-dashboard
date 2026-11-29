@@ -798,6 +798,77 @@
         .tabbtn:hover, .tabbtn:active, .tabbtn[aria-selected="true"]:hover, .tabbtn[aria-selected="true"]:active { transform: none; }
       }
 
+      /* ---------- Control Center · section actions, composer, threads, outbox ---------- */
+      .sec-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+      .sec-act { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; box-shadow: var(--shadow-sm); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .sec-act svg { width: 14px; height: 14px; flex: none; display: block; }
+      .sec-act:hover { color: var(--ink); border-color: var(--tone, var(--gold)); }
+      .sec-act:focus-visible { outline: 2px solid var(--tone, var(--gold)); outline-offset: 2px; }
+      .sec-act[aria-expanded="true"] { color: var(--tone, var(--gold)); border-color: var(--tone, var(--gold)); background: var(--tone-soft, var(--gold-soft)); }
+      .sec-composer { margin: 0 0 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow-sm); padding: 16px 18px; }
+      .sec-composer .sc-label { font-family: "Sora", sans-serif; font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
+      .sec-composer .sc-note { color: var(--ink-2); font-size: 13.5px; margin: 0 0 10px; }
+      .sec-composer .sc-note[hidden] { display: none; }
+      .sec-composer .sc-who { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+      .sec-composer textarea { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 14.5px; min-height: 64px; resize: vertical; line-height: 1.5; }
+      .sec-composer textarea[hidden] { display: none; }
+      .sec-composer textarea:focus { outline: 2px solid var(--tone, var(--gold)); outline-offset: 1px; }
+      .sec-composer .sc-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+      .sec-composer .sc-status { font-size: 13px; font-weight: 700; color: var(--green); margin: 0; }
+      .sec-composer .sc-status:empty { display: none; }
+      .sec-composer[hidden], .sec-thread[hidden], .outbox[hidden], .tab-badge[hidden] { display: none !important; }
+      .sec-thread { margin-top: 18px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--panel-2); padding: 4px 16px 10px; }
+      .sec-thread-toggle { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; font-size: 13.5px; color: var(--ink-2); padding: 10px 0 8px; cursor: pointer; display: flex; width: 100%; align-items: center; gap: 8px; min-height: 38px; text-align: left; -webkit-tap-highlight-color: transparent; }
+      .sec-thread-toggle:hover { color: var(--ink); }
+      .sec-thread-toggle:focus-visible { outline: 2px solid var(--tone, var(--gold)); outline-offset: 2px; }
+      .sec-thread-toggle .chev { margin-left: auto; color: var(--muted); font-size: 12px; transition: transform .2s ease; }
+      .sec-thread-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+      .sec-thread-list { display: grid; gap: 10px; padding-bottom: 6px; }
+      .sec-thread-list[hidden] { display: none; }
+      .thread-entry { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+      .thread-entry:first-child { border-top: none; padding-top: 2px; }
+      .thread-meta { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; font-size: 12.5px; color: var(--muted); }
+      .verb-chip { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--tone-soft, var(--gold-soft)); color: var(--tone, var(--gold)); }
+      .thread-state { font-weight: 700; }
+      .thread-state.sent { color: var(--muted); }
+      .thread-state.recorded { color: var(--gold); }
+      .thread-state.fulfilled { color: var(--green); }
+      .thread-note { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: break-word; }
+      .thread-ack { margin: 8px 0 2px; font-size: 13.5px; color: var(--ink-2); background: var(--green-soft); border-radius: 10px; padding: 8px 12px; overflow-wrap: break-word; }
+      .outbox { margin: 0 0 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); padding: 14px 18px; }
+      .outbox h3 { font-size: 14px; margin: 0 0 4px; }
+      .outbox-line { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; color: var(--ink-2); padding: 7px 0; border-top: 1px solid var(--line-soft); }
+      .outbox-line .ob-sec { font-weight: 700; color: var(--ink); }
+      .outbox-line .ob-note { overflow-wrap: break-word; }
+      .outbox-line .ob-time { color: var(--muted); margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 12px; white-space: nowrap; }
+      .tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #161310; font-size: 11.5px; font-weight: 800; line-height: 1; }
+      :root[data-theme="light"] .tab-badge { color: #fff; }
+      @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .tab-badge { color: #fff; } }
+      @media (prefers-reduced-motion: reduce) { .sec-thread-toggle .chev { transition: none; } }
+
+      /* ---------- Mobile swipe rows (dashboard-wide) ---------- */
+      .swipe-dots { display: none; }
+      @media (max-width: 760px) {
+        .swipe-row { display: flex !important; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px 2px 12px; }
+        .swipe-row::-webkit-scrollbar { display: none; }
+        .swipe-row > * { flex: 0 0 84%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+        .swipe-row > .farrow { flex: 0 0 auto; align-self: center; transform: none; }
+        .clip-list.swipe-row { padding: 10px 28px 28px; }
+        .brothers-names.swipe-row > .brother-name + .brother-name { border-left: 1px solid var(--line-soft); border-top: none; }
+        .dec-wrap.swipe-row { gap: 14px; }
+        .dec-wrap.swipe-row > .decision { border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; background: var(--panel-2); }
+        .run-grid { scrollbar-width: none; }
+        .run-grid::-webkit-scrollbar { display: none; }
+        .swipe-dots { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 10px; }
+        .swipe-dots.is-off { display: none; }
+        .swipe-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: none; }
+        .swipe-dots i.on { background: var(--tone, var(--gold)); }
+        .swipe-arrow { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); width: 30px; height: 30px; min-height: 30px; border-radius: 999px; font: inherit; font-size: 16px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+        .swipe-arrow:hover { color: var(--ink); border-color: var(--tone, var(--gold)); }
+        .swipe-pos { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted); min-width: 54px; text-align: center; }
+      }
+      @media (prefers-reduced-motion: reduce) { .swipe-row { scroll-behavior: auto; } }
+
     </style>
   </head>
   <body>
@@ -846,7 +917,7 @@
         <button class="tabbtn" type="button" role="tab" id="tab-creative" aria-controls="panel-creative" aria-selected="false" data-tab="creative" style="--tc:#e8833a"><span class="tdot"></span>Creative Hub</button>
         <button class="tabbtn" type="button" role="tab" id="tab-catalog" aria-controls="panel-catalog" aria-selected="false" data-tab="catalog" style="--tc:#e07856"><span class="tdot"></span>Catalog</button>
         <button class="tabbtn" type="button" role="tab" id="tab-community" aria-controls="panel-community" aria-selected="false" data-tab="community" style="--tc:#57b877"><span class="tdot"></span>Community</button>
-        <button class="tabbtn" type="button" role="tab" id="tab-team" aria-controls="panel-team" aria-selected="false" data-tab="team" style="--tc:#e0523d"><span class="tdot"></span>Team &amp; Decisions</button>
+        <button class="tabbtn" type="button" role="tab" id="tab-team" aria-controls="panel-team" aria-selected="false" data-tab="team" style="--tc:#e0523d"><span class="tdot"></span>Team &amp; Decisions<span class="tab-badge" id="teamTabBadge" hidden></span></button>
         <button class="tabbtn" type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="false" data-tab="chat" style="--tc:#e9a83c"><span class="tdot"></span>Chat</button>
       </div></div>
 
@@ -3774,6 +3845,512 @@
           setTimeout(function () { pending = false; applyAll(document); }, 120);
         });
         obs.observe(document.body, { childList: true, subtree: true });
+      })();
+    </script>
+    <script>
+      (function () {
+        /* ================================================================
+           Control Center · Phase 1 (the spine)
+           Every section gets an action bar (Note / Ask Muse / Flag, plus
+           Refresh where the section has data). Actions POST to the same
+           bridge the decision cards use (action=action) and are read back
+           through a JSONP face on that bridge (tab=actions). Muse's Ack
+           rows flip an action Sent -> Recorded -> Fulfilled, matching the
+           decision-card lifecycle. A failed or missing read-back degrades
+           silently to this device's localStorage copy. Actions are
+           requests only: nothing here publishes or sends anything.
+           ================================================================ */
+        var BRIDGE = 'https://script.google.com/macros/s/AKfycbwYusBuwV2EiiOaqi1GFrYjNqYQhheND2XeQgmLqiAuKcQeBbcYRvgKrwnA7H0n56XfeA/exec';
+        var TZ = 'America/Los_Angeles';
+        var LS_KEY = 'ccc-my-actions';
+
+        function $(sel, root) { return (root || document).querySelector(sel); }
+        function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+        function fmtTime(ts) {
+          var d = new Date(ts);
+          if (isNaN(d.getTime())) return '';
+          return new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(d) + ' PT';
+        }
+        function tsVal(t) { var d = new Date(t); return isNaN(d.getTime()) ? String(t || '') : d.getTime(); }
+        function byTime(a, b) { var x = tsVal(a.ts), y = tsVal(b.ts); return x < y ? -1 : x > y ? 1 : 0; }
+        function whoNow() {
+          try { var v = window.localStorage.getItem('ccc-deciding-as'); if (v === 'David' || v === 'Matthew') return v; } catch (e) {}
+          return 'David';
+        }
+        function newActionId() {
+          if (window.crypto && crypto.randomUUID) { try { return crypto.randomUUID(); } catch (e) {} }
+          return 'a-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+        }
+        function localActions() {
+          try { var v = JSON.parse(window.localStorage.getItem(LS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+        }
+        function saveLocal(list) { try { window.localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {} }
+
+        /* ---------- Section registry ---------- */
+        var ICONS = {
+          Note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+          Ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+          Flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+          Refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'
+        };
+        var SECTIONS = [
+          { tab: 'overview', name: 'Notifications', id: 'alerts', sel: '#alerts' },
+          { tab: 'overview', name: 'Live Numbers', id: 'live', sel: '#live', refresh: true },
+          { tab: 'overview', name: 'Running Now', id: 'running', sel: '#running' },
+          { tab: 'overview', name: 'Winner Spotlight', id: 'spotlight', sel: '#spotlight' },
+          { tab: 'overview', name: 'Song of the Day', id: 'song-of-the-day', label: 'Song of the day' },
+          { tab: 'analytics', name: 'Analytics', id: 'analytics', sel: '#analytics', refresh: true },
+          { tab: 'analytics', name: 'The Four Tests', id: 'tests', sel: '#tests', refresh: true },
+          { tab: 'week', name: 'Content Calendar', id: 'week', sel: '#week', refresh: true },
+          { tab: 'week', name: 'The Testing Ground', id: 'model', sel: '#model' },
+          { tab: 'creative', name: 'Creation Studio', id: 'creative', sel: '#creative', headText: 'Creation Studio' },
+          { tab: 'creative', name: 'Your Experiments', id: 'experiments', label: 'Your experiments' },
+          { tab: 'catalog', name: 'The Catalog', id: 'catalog', sel: '#catalog' },
+          { tab: 'community', name: 'Latest Comments', id: 'comments', sel: '#comments', refresh: true },
+          { tab: 'community', name: 'Channels & Distribution', id: 'channels', sel: '#channels', refresh: true },
+          { tab: 'team', name: 'The Brothers', id: 'brothers', label: 'The brothers' },
+          { tab: 'team', name: 'The Team', id: 'team', sel: '#team' },
+          { tab: 'team', name: 'On the Board', id: 'decisions', sel: '#decisions' },
+          { tab: 'chat', name: 'Brother Talk', id: 'brothertalk', sel: '#brothertalk' }
+        ];
+        var sectionById = {};
+        SECTIONS.forEach(function (s) { sectionById[s.id] = s; });
+        function resolveEl(s) {
+          if (s.sel) return $(s.sel);
+          if (s.label) return document.querySelector('section[aria-label="' + s.label + '"]');
+          return null;
+        }
+
+        /* ---------- Shared composer ---------- */
+        var composer = document.createElement('div');
+        composer.className = 'sec-composer';
+        composer.hidden = true;
+        composer.innerHTML =
+          '<p class="sc-label"></p>' +
+          '<p class="sc-note" hidden>Ask Muse to re-run this section\u2019s numbers now</p>' +
+          '<textarea rows="3" aria-label="Your note for Muse"></textarea>' +
+          '<p class="sc-who"></p>' +
+          '<div class="sc-row"><button type="button" class="btn small sc-send">Send</button><button type="button" class="btn small ghost sc-cancel">Cancel</button><p class="sc-status" aria-live="polite"></p></div>';
+        var curSection = null, curVerb = null, curBtn = null;
+        function closeComposer() {
+          composer.hidden = true;
+          if (curBtn) curBtn.setAttribute('aria-expanded', 'false');
+          curSection = null; curVerb = null; curBtn = null;
+        }
+        function toggleComposer(s, verb, btn) {
+          if (!composer.hidden && curSection === s && curVerb === verb) { closeComposer(); return; }
+          if (curBtn) curBtn.setAttribute('aria-expanded', 'false');
+          curSection = s; curVerb = verb; curBtn = btn;
+          btn.setAttribute('aria-expanded', 'true');
+          var head = s.headEl;
+          if (head && head.parentNode) head.parentNode.insertBefore(composer, head.nextSibling);
+          composer.querySelector('.sc-label').textContent = (verb === 'Ask' ? 'Ask Muse' : verb) + ' \u00B7 ' + s.name;
+          var ta = composer.querySelector('textarea');
+          var noteLine = composer.querySelector('.sc-note');
+          var sendBtn = composer.querySelector('.sc-send');
+          sendBtn.disabled = false;
+          composer.querySelector('.sc-status').textContent = '';
+          if (verb === 'Refresh') {
+            ta.hidden = true; noteLine.hidden = false;
+          } else {
+            ta.hidden = false; noteLine.hidden = true;
+            ta.placeholder = verb === 'Note' ? 'Write a note for Muse about this section' : verb === 'Ask' ? 'Ask Muse about this section' : 'What looks wrong here?';
+            ta.value = '';
+          }
+          composer.querySelector('.sc-who').textContent = 'Posting as ' + whoNow();
+          composer.hidden = false;
+          if (verb === 'Refresh') { sendBtn.focus(); } else { ta.focus(); }
+        }
+        function sendAction() {
+          if (!curSection || !curVerb) return;
+          var s = curSection, verb = curVerb;
+          var ta = composer.querySelector('textarea');
+          var note = verb === 'Refresh' ? '' : ta.value.replace(/\s+/g, ' ').trim();
+          var who = whoNow();
+          var actionId = newActionId();
+          var rec = { ts: new Date().toISOString(), who: who, tab: s.tab, section: s.name, sectionId: s.id, verb: verb, note: note, actionId: actionId };
+          try {
+            fetch(BRIDGE, {
+              method: 'POST', mode: 'no-cors',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({ action: 'action', who: who, tab: s.tab, section: s.name, sectionid: s.id, card: '', cardid: '', verb: verb, note: note, actionid: actionId })
+            });
+          } catch (e) {}
+          var list = localActions();
+          list.push(rec);
+          if (list.length > 100) list = list.slice(list.length - 100);
+          saveLocal(list);
+          composer.querySelector('.sc-send').disabled = true;
+          composer.querySelector('.sc-status').textContent = 'Sent \u00B7 Muse picks this up within a couple of minutes';
+          renderAll();
+          setTimeout(closeComposer, 1600);
+        }
+        composer.querySelector('.sc-send').addEventListener('click', sendAction);
+        composer.querySelector('.sc-cancel').addEventListener('click', closeComposer);
+        $all('.deciding-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (!composer.hidden) composer.querySelector('.sc-who').textContent = 'Posting as ' + whoNow();
+          });
+        });
+
+        /* ---------- Build the bars + thread shells ---------- */
+        SECTIONS.forEach(function (s) {
+          var el = resolveEl(s);
+          if (!el) return;
+          s.el = el;
+          var head = null;
+          if (s.headText) {
+            $all('.sec-head', el).forEach(function (h) {
+              var h2 = h.querySelector('h2');
+              if (h2 && h2.textContent.replace(/\s+/g, ' ').trim() === s.headText) head = h;
+            });
+          }
+          if (!head) head = el.querySelector('.sec-head');
+          s.headEl = head;
+          if (head) {
+            var bar = document.createElement('span');
+            bar.className = 'sec-actions';
+            var verbs = ['Note', 'Ask', 'Flag'];
+            if (s.refresh) verbs.push('Refresh');
+            verbs.forEach(function (v) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'sec-act';
+              b.setAttribute('data-verb', v);
+              b.setAttribute('aria-expanded', 'false');
+              b.innerHTML = ICONS[v] + '<span>' + (v === 'Ask' ? 'Ask Muse' : v) + '</span>';
+              b.addEventListener('click', function () { toggleComposer(s, v, b); });
+              bar.appendChild(b);
+            });
+            head.appendChild(bar);
+            s.barEl = bar;
+          }
+          var thread = document.createElement('div');
+          thread.className = 'sec-thread';
+          thread.hidden = true;
+          thread.innerHTML = '<button type="button" class="sec-thread-toggle" aria-expanded="false">Notes on this section \u00B7 <span class="st-count">0</span><span class="chev" aria-hidden="true">\u25BE</span></button><div class="sec-thread-list" hidden></div>';
+          el.appendChild(thread);
+          s.threadEl = thread;
+          var toggle = thread.querySelector('.sec-thread-toggle');
+          var listEl = thread.querySelector('.sec-thread-list');
+          toggle.addEventListener('click', function () {
+            var open = listEl.hidden;
+            listEl.hidden = !open;
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+        });
+
+        /* ---------- Outbox strip (top of On the Board) ---------- */
+        var outboxEl = document.createElement('div');
+        outboxEl.className = 'outbox';
+        outboxEl.hidden = true;
+        outboxEl.innerHTML = '<h3>Sent to Muse \u00B7 <span class="ob-count">0</span> open</h3><div class="outbox-lines"></div>';
+        var decSec = document.getElementById('decisions');
+        if (decSec) {
+          var dh = decSec.querySelector('.sec-head');
+          if (dh && dh.parentNode) dh.parentNode.insertBefore(outboxEl, dh.nextSibling);
+        }
+        var teamBadge = document.getElementById('teamTabBadge');
+
+        /* ---------- Stream merge: bridge rows + this device's sends ---------- */
+        var actionsRows = null;
+        function normRow(r) {
+          if (!r || typeof r !== 'object') return null;
+          return {
+            ts: r.ts || r.Timestamp || '',
+            who: r.who || r.Who || '',
+            tab: r.tab || r.Tab || '',
+            section: r.section || r.Section || '',
+            sectionId: r.sectionId || r.sectionid || r.SectionId || '',
+            verb: r.action || r.Action || '',
+            note: r.note || r.Note || '',
+            actionId: r.actionId || r.actionid || r.ActionId || ''
+          };
+        }
+        function streamRows() {
+          if (!actionsRows) return [];
+          var out = [];
+          actionsRows.forEach(function (r) { var n = normRow(r); if (n) out.push(n); });
+          return out;
+        }
+        function ackMap() {
+          var m = {};
+          streamRows().forEach(function (r) { if (r.verb === 'Ack' && r.actionId) m[r.actionId] = r; });
+          return m;
+        }
+        function mergedActions() {
+          var seen = {};
+          var list = [];
+          streamRows().forEach(function (r) {
+            if (r.verb === 'Ack') return;
+            list.push({ ts: r.ts, who: r.who, tab: r.tab, section: r.section, sectionId: r.sectionId, verb: r.verb, note: r.note, actionId: r.actionId, inStream: true });
+            if (r.actionId) seen[r.actionId] = true;
+          });
+          localActions().forEach(function (l) {
+            if (l.actionId && seen[l.actionId]) return;
+            list.push({ ts: l.ts, who: l.who, tab: l.tab, section: l.section, sectionId: l.sectionId, verb: l.verb, note: l.note, actionId: l.actionId, inStream: false });
+          });
+          return list;
+        }
+
+        /* ---------- Rendering: threads + outbox ---------- */
+        function renderSectionThread(s, merged, acks) {
+          var wrap = s.threadEl;
+          if (!wrap) return;
+          var entries = merged.filter(function (a) { return a.sectionId === s.id; });
+          entries.sort(byTime);
+          var listEl = wrap.querySelector('.sec-thread-list');
+          listEl.innerHTML = '';
+          entries.forEach(function (a) {
+            var ack = a.actionId ? acks[a.actionId] : null;
+            var state = ack ? 'Fulfilled' : (a.inStream ? 'Recorded' : 'Sent');
+            var entry = document.createElement('div');
+            entry.className = 'thread-entry';
+            var meta = document.createElement('div');
+            meta.className = 'thread-meta';
+            var chip = document.createElement('span');
+            chip.className = 'verb-chip';
+            chip.textContent = a.verb || 'Note';
+            meta.appendChild(chip);
+            var who = document.createElement('span');
+            who.textContent = a.who || '';
+            meta.appendChild(who);
+            var t = fmtTime(a.ts);
+            if (t) { var time = document.createElement('span'); time.textContent = t; meta.appendChild(time); }
+            var st = document.createElement('span');
+            st.className = 'thread-state ' + state.toLowerCase();
+            st.textContent = '\u00B7 ' + state;
+            meta.appendChild(st);
+            entry.appendChild(meta);
+            if (a.note) {
+              var np = document.createElement('p');
+              np.className = 'thread-note';
+              np.textContent = a.note;
+              entry.appendChild(np);
+            }
+            if (ack) {
+              var ap = document.createElement('p');
+              ap.className = 'thread-ack';
+              ap.textContent = 'Muse \u00B7 ' + (ack.note || 'Done');
+              entry.appendChild(ap);
+            }
+            listEl.appendChild(entry);
+          });
+          wrap.querySelector('.st-count').textContent = entries.length;
+          wrap.hidden = entries.length === 0;
+        }
+        function renderOutbox(merged, acks) {
+          var open = merged.filter(function (a) { return !(a.actionId && acks[a.actionId]); });
+          open.sort(byTime);
+          outboxEl.querySelector('.ob-count').textContent = open.length;
+          var lines = outboxEl.querySelector('.outbox-lines');
+          lines.innerHTML = '';
+          open.forEach(function (a) {
+            var line = document.createElement('div');
+            line.className = 'outbox-line';
+            var sec = document.createElement('span');
+            sec.className = 'ob-sec';
+            var reg = sectionById[a.sectionId];
+            sec.textContent = reg ? reg.name : (a.section || a.sectionId || '');
+            line.appendChild(sec);
+            var chip = document.createElement('span');
+            chip.className = 'verb-chip';
+            chip.textContent = a.verb || 'Note';
+            line.appendChild(chip);
+            var note = document.createElement('span');
+            note.className = 'ob-note';
+            var nt = a.note || '';
+            note.textContent = nt.length > 60 ? nt.slice(0, 60).replace(/\s+\S*$/, '') + '\u2026' : nt;
+            line.appendChild(note);
+            var who = document.createElement('span');
+            who.textContent = a.who || '';
+            line.appendChild(who);
+            var time = document.createElement('span');
+            time.className = 'ob-time';
+            time.textContent = fmtTime(a.ts);
+            line.appendChild(time);
+            lines.appendChild(line);
+          });
+          outboxEl.hidden = open.length === 0 && localActions().length === 0;
+          if (teamBadge) {
+            teamBadge.hidden = open.length === 0;
+            teamBadge.textContent = open.length;
+          }
+        }
+        function renderAll() {
+          var acks = ackMap();
+          var merged = mergedActions();
+          SECTIONS.forEach(function (s) { renderSectionThread(s, merged, acks); });
+          renderOutbox(merged, acks);
+        }
+
+        /* ---------- Read-back via JSONP (silent on failure) ---------- */
+        var jsonpN = 0;
+        function loadActions() {
+          return new Promise(function (resolve) {
+            var cbName = '__cccActionsCb' + (++jsonpN);
+            var done = false;
+            var script = document.createElement('script');
+            var timer = setTimeout(function () { finish(false); }, 8000);
+            function finish(ok) {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+              if (script.parentNode) script.parentNode.removeChild(script);
+              resolve(ok);
+            }
+            window[cbName] = function (rows) {
+              if (Array.isArray(rows)) actionsRows = rows;
+              finish(true);
+            };
+            script.onerror = function () { finish(false); };
+            script.src = BRIDGE + '?format=jsonp&tab=actions&callback=' + cbName + '&_=' + Date.now();
+            document.head.appendChild(script);
+          });
+        }
+        renderAll();
+        loadActions().then(function () { renderAll(); });
+        var calRefreshBtn2 = document.getElementById('calRefresh');
+        if (calRefreshBtn2) calRefreshBtn2.addEventListener('click', function () {
+          loadActions().then(function () { renderAll(); });
+        });
+
+        /* ================================================================
+           Mobile swipe rows, dashboard-wide.
+           Any multi-card group becomes a horizontal snap row at phone
+           widths (CSS does the layout under 760px); this code only tags
+           the groups and keeps their dot / position indicators honest.
+           Card content and behavior are untouched — including the
+           fulfilled decision cards' swipe-right dismiss and x button,
+           which keep their own handlers.
+           ================================================================ */
+        (function wrapDecisions() {
+          var box = document.querySelector('#decisions .split .box');
+          if (!box) return;
+          var decs = $all(':scope > .decision', box);
+          if (decs.length < 2) return;
+          var wrap = document.createElement('div');
+          wrap.className = 'dec-wrap';
+          box.insertBefore(wrap, decs[0]);
+          decs.forEach(function (d) { wrap.appendChild(d); });
+        })();
+
+        function visibleKids(row) {
+          return Array.prototype.filter.call(row.children, function (c) { return !c.classList.contains('is-dismissed'); });
+        }
+        function paintDots(row) {
+          var dots = row._dotsEl;
+          if (!dots || dots._mode === 'none' || !dots._mode) return;
+          var kids = visibleKids(row);
+          if (kids.length <= 1) return;
+          var rl = row.getBoundingClientRect().left;
+          var idx = 0;
+          for (var i = 0; i < kids.length; i++) {
+            if (kids[i].getBoundingClientRect().left <= rl + 24) idx = i; else break;
+          }
+          if (dots._mode === 'count') {
+            var pos = dots.querySelector('.swipe-pos');
+            if (pos) pos.textContent = (idx + 1) + ' / ' + kids.length;
+          } else {
+            var ds = dots.children;
+            for (var j = 0; j < ds.length; j++) ds[j].className = j === idx ? 'on' : '';
+          }
+        }
+        function stepRow(row, dir) {
+          var kids = visibleKids(row);
+          if (!kids.length) return;
+          var w = kids[0].getBoundingClientRect().width + 14;
+          row.scrollBy({ left: dir * w, behavior: 'smooth' });
+        }
+        function buildDots(row) {
+          var dots = row._dotsEl;
+          if (!dots) return;
+          var kids = visibleKids(row);
+          if (dots._built && dots._count === kids.length) { paintDots(row); return; }
+          dots._built = true;
+          dots._count = kids.length;
+          dots.innerHTML = '';
+          if (kids.length <= 1) {
+            dots._mode = 'none';
+            dots.classList.add('is-off');
+            return;
+          }
+          dots.classList.remove('is-off');
+          if (kids.length > 12) {
+            dots._mode = 'count';
+            dots.removeAttribute('aria-hidden');
+            var prev = document.createElement('button');
+            prev.type = 'button'; prev.className = 'swipe-arrow'; prev.innerHTML = '\u2039';
+            prev.setAttribute('aria-label', 'Scroll back');
+            prev.addEventListener('click', function () { stepRow(row, -1); });
+            var pos = document.createElement('span');
+            pos.className = 'swipe-pos';
+            var next = document.createElement('button');
+            next.type = 'button'; next.className = 'swipe-arrow'; next.innerHTML = '\u203A';
+            next.setAttribute('aria-label', 'Scroll forward');
+            next.addEventListener('click', function () { stepRow(row, 1); });
+            dots.appendChild(prev); dots.appendChild(pos); dots.appendChild(next);
+          } else {
+            dots._mode = 'dots';
+            dots.setAttribute('aria-hidden', 'true');
+            for (var i = 0; i < kids.length; i++) dots.appendChild(document.createElement('i'));
+          }
+          paintDots(row);
+        }
+        function enhanceRow(row, asRow) {
+          if (!row) return;
+          if (row.getAttribute('data-swipe') === '1') { buildDots(row); return; }
+          row.setAttribute('data-swipe', '1');
+          if (asRow) row.classList.add('swipe-row');
+          var dots = document.createElement('div');
+          dots.className = 'swipe-dots';
+          if (row.parentNode) row.parentNode.insertBefore(dots, row.nextSibling);
+          row._dotsEl = dots;
+          var raf = false;
+          row.addEventListener('scroll', function () {
+            if (raf) return;
+            raf = true;
+            requestAnimationFrame(function () { raf = false; paintDots(row); });
+          }, { passive: true });
+          buildDots(row);
+        }
+        var ROW_SELS = ['.live-grid', '.ana-grid', '#tests .tests-strip', '.suggest-grid', '.hub-drafts', '.song-grid', '.comments', '.channels', '.team', '.brothers-names', '#weekgrid', '.cal-summary', '.clip-list', '.out-grid', '.funnel', '.dec-wrap'];
+        function scanRows() {
+          ROW_SELS.forEach(function (sel) { $all(sel).forEach(function (el) { enhanceRow(el, true); }); });
+          $all('.run-grid').forEach(function (el) { enhanceRow(el, false); });
+        }
+        scanRows();
+        var scanPending = false;
+        function scheduleScan() {
+          if (scanPending) return;
+          scanPending = true;
+          setTimeout(function () { scanPending = false; scanRows(); }, 140);
+        }
+        var rowObs = new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var m = muts[i];
+            var hit = false;
+            for (var j = 0; j < m.addedNodes.length && !hit; j++) {
+              var n = m.addedNodes[j];
+              if (n.nodeType !== 1) continue;
+              if (n.classList && n.classList.contains('swipe-dots')) continue;
+              if (n.closest && n.closest('.swipe-dots')) continue;
+              hit = true;
+            }
+            if (!hit && m.removedNodes.length && m.target && m.target.id && ['songGrid', 'weekgrid', 'calSummary', 'hubDrafts', 'dayDetail'].indexOf(m.target.id) !== -1) hit = true;
+            if (hit) { scheduleScan(); return; }
+          }
+        });
+        rowObs.observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('click', function (e) {
+          if (e.target && e.target.closest && e.target.closest('.lifecycle-dismiss')) setTimeout(scanRows, 320);
+        });
+        var resizeTimer = null;
+        window.addEventListener('resize', function () {
+          if (resizeTimer) clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(scanRows, 200);
+        });
       })();
     </script>
   </body>

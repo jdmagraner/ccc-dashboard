@@ -180,6 +180,13 @@
       .tab-panel a { color: var(--tone); }
 
       section { margin-top: 60px; scroll-margin-top: 90px; }
+      /* Keep controls clear of the fixed bottom app dock when they are
+         scrolled into view: without a bottom scroll margin, a section
+         action bar (Note / Ask Muse / Flag / Refresh) can come to rest
+         underneath the dock and be un-tappable at phone width. */
+      html { scroll-padding-bottom: 124px; }
+      section, .sec-head, .sec-actions, .slot-flow, .decision, .cal-dec, .clip { scroll-margin-bottom: 124px; }
+      button, a.btn, .sec-act, .tabbtn, .dock button { scroll-margin-bottom: 124px; }
       .tab-panel section:first-child { margin-top: 44px; }
       .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
       .sec-head h2 { font-size: 23px; font-weight: 700; position: relative; padding-left: 16px; }
@@ -3567,13 +3574,31 @@
           if (!isNaN(da) && !isNaN(db)) return da >= db;
           return String(a) >= String(b);
         }
+        /* ----- Bridge verb contract (Apps Script v8): the Actions stream
+               only accepts the fixed vocabulary Note / Ask / Change / Flag /
+               Refresh / Pick / Ack. Any other verb returns ERR_ACTION and
+               appends NOTHING — that is why "Request clip" / "Approve" /
+               "Edit" taps flipped the card locally but never landed in
+               Muse's log. Slot verbs are therefore translated to wire
+               verbs in postSlotAction (see slotWire) and translated back
+               here, so the rest of the slot flow keeps its semantic verbs:
+                 Request clip/story -> Pick   (note: "Request clip: <slot>")
+                 Approve            -> Note   (note: "Approve: <slot>")
+                 Edit               -> Change (note: "Edit: <user note>") -- */
         function slotFeedRow(r) {
           if (!r || typeof r !== 'object') return null;
           var cardid = r.cardid || r.cardId || r.CardId || r.CardID || '';
-          var verb = r.action || r.Action || r.verb || '';
-          if (!cardid || !verb) return null;
-          if (verb !== 'Request clip' && verb !== 'Request story' && verb !== 'Approve' && verb !== 'Edit') return null;
-          return { cardid: cardid, verb: verb, ts: r.ts || r.Timestamp || '', who: r.who || r.Who || '', note: r.note || r.Note || '', actionId: r.actionId || r.actionid || r.ActionId || '' };
+          var wire = r.action || r.Action || r.verb || '';
+          var note = r.note || r.Note || '';
+          if (!cardid || !wire) return null;
+          var verb = null;
+          if (wire === 'Pick' && note.indexOf('Request story:') === 0) verb = 'Request story';
+          else if (wire === 'Pick' && note.indexOf('Request clip:') === 0) verb = 'Request clip';
+          else if (wire === 'Note' && note.indexOf('Approve:') === 0) verb = 'Approve';
+          else if (wire === 'Change') { verb = 'Edit'; note = note.replace(/^Edit:\s*/, ''); }
+          else if (wire === 'Request clip' || wire === 'Request story' || wire === 'Approve' || wire === 'Edit') verb = wire;
+          if (!verb) return null;
+          return { cardid: cardid, verb: verb, ts: r.ts || r.Timestamp || '', who: r.who || r.Who || '', note: note, actionId: r.actionId || r.actionid || r.ActionId || '' };
         }
         function loadSlotFeed() {
           return new Promise(function (resolve) {
@@ -3656,17 +3681,30 @@
             }
           });
         }
+        /* Translate a semantic slot verb into the bridge's fixed Actions
+           vocabulary (see the contract note above slotFeedRow). The slot
+           identity / intent rides in the note text so Muse's watcher and
+           the feed read-back can tell exactly what was asked for. */
+        function slotWire(verb, slot, note) {
+          var label = (slot && (slot.label || slot.id)) || '';
+          var extra = note ? String(note) : '';
+          if (verb === 'Request clip' || verb === 'Request story') return { verb: 'Pick', note: verb + ': ' + label + (extra ? ' \u00B7 ' + extra : '') };
+          if (verb === 'Approve') return { verb: 'Note', note: 'Approve: ' + label + (extra ? ' \u00B7 ' + extra : '') };
+          if (verb === 'Edit') return { verb: 'Change', note: extra ? 'Edit: ' + extra : 'Edit: ' + label };
+          return { verb: verb, note: extra };
+        }
         function postSlotAction(slot, verb, note, reuseId) {
           var who = calDecidingAs();
           var actionId = reuseId || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'a-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36));
+          var wire = slotWire(verb, slot, note);
           try {
-            fetch(CAL_DECISION_BRIDGE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ action: 'action', who: who, tab: 'week', section: 'Content Calendar', sectionid: 'week', card: slot.label || '', cardid: slot.id || '', verb: verb, note: note || '', actionid: actionId }) });
+            fetch(CAL_DECISION_BRIDGE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ action: 'action', who: who, tab: 'week', section: 'Content Calendar', sectionid: 'week', card: slot.label || '', cardid: slot.id || '', verb: wire.verb, note: wire.note, actionid: actionId }) });
           } catch (e) {}
           if (!reuseId) {
             try {
               var list = JSON.parse(window.localStorage.getItem('ccc-my-actions') || '[]');
               if (!Array.isArray(list)) list = [];
-              list.push({ ts: new Date().toISOString(), who: who, tab: 'week', section: 'Content Calendar', sectionId: 'week', verb: verb, note: note || '', actionId: actionId });
+              list.push({ ts: new Date().toISOString(), who: who, tab: 'week', section: 'Content Calendar', sectionId: 'week', verb: wire.verb, note: wire.note, actionId: actionId });
               if (list.length > 100) list = list.slice(list.length - 100);
               window.localStorage.setItem('ccc-my-actions', JSON.stringify(list));
             } catch (e) {}

@@ -393,6 +393,7 @@
       .slot-status.ok { color: var(--green); }
       .slot-status.ready { color: var(--blue); }
       .slot-status.changes { color: var(--gold); }
+      .slot-status.warn { color: var(--red); }
       .slot-note-text { font-size: 13px; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 11px; margin: 0 0 8px; line-height: 1.45; }
       .slot-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .slot-btns a.btn { text-decoration: none; }
@@ -3479,27 +3480,129 @@
         function slotSaved(id) { try { var v = JSON.parse(window.localStorage.getItem('ccc-slot-' + id) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
         function saveSlot(id, rec) { try { window.localStorage.setItem('ccc-slot-' + id, JSON.stringify(rec)); } catch (e) {} }
         function slotWhen(ts) { try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ts)) + ' PT'; } catch (e) { return ''; } }
+        /* ----- Log verification: a tap only counts once the bridge's
+               Actions feed shows it. postSlotAction posts fire-and-forget
+               (no-cors), so without this read-back a failed send still
+               looked "Requested" on the card while Muse's log — the
+               thing the watcher reads — never received it. The feed is
+               the same JSONP actions read the section bars use. It also
+               reconciles state across devices: a request logged from a
+               phone shows as Requested on a tablet that never tapped. -- */
+        var SLOT_FEED = {}; /* cardid -> latest logged slot row */
+        var slotJsonpN = 0;
+        function slotTsNewer(a, b) { /* is timestamp a at or after b? Feed times may not be ISO, so compare parsed dates when possible. */
+          var da = new Date(a).getTime(), db = new Date(b).getTime();
+          if (!isNaN(da) && !isNaN(db)) return da >= db;
+          return String(a) >= String(b);
+        }
+        function slotFeedRow(r) {
+          if (!r || typeof r !== 'object') return null;
+          var cardid = r.cardid || r.cardId || r.CardId || r.CardID || '';
+          var verb = r.action || r.Action || r.verb || '';
+          if (!cardid || !verb) return null;
+          if (verb !== 'Request clip' && verb !== 'Request story' && verb !== 'Approve' && verb !== 'Edit') return null;
+          return { cardid: cardid, verb: verb, ts: r.ts || r.Timestamp || '', who: r.who || r.Who || '', note: r.note || r.Note || '', actionId: r.actionId || r.actionid || r.ActionId || '' };
+        }
+        function loadSlotFeed() {
+          return new Promise(function (resolve) {
+            var cbName = '__cccSlotCb' + (++slotJsonpN);
+            var done = false;
+            var script = document.createElement('script');
+            var timer = setTimeout(function () { finish(null); }, 8000);
+            function finish(rows) {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+              if (script.parentNode) script.parentNode.removeChild(script);
+              resolve(rows);
+            }
+            window[cbName] = function (rows) { finish(Array.isArray(rows) ? rows : null); };
+            script.onerror = function () { finish(null); };
+            script.src = CAL_DECISION_BRIDGE_URL + '?format=jsonp&tab=actions&callback=' + cbName + '&_=' + Date.now();
+            document.head.appendChild(script);
+          });
+        }
+        function applySlotFeed(rows) {
+          if (!rows) return false;
+          var changed = false;
+          rows.forEach(function (r) {
+            var n = slotFeedRow(r);
+            if (!n) return;
+            var prev = SLOT_FEED[n.cardid];
+            if (!prev || slotTsNewer(n.ts, prev.ts)) { SLOT_FEED[n.cardid] = n; changed = true; }
+          });
+          return changed;
+        }
+        function refreshAllSlotFlows() {
+          Object.keys(SLOT_REGISTRY).forEach(function (id) { refreshSlotFlows(SLOT_REGISTRY[id]); });
+        }
         function slotStateOf(slot) {
           var saved = slotSaved(slot.id);
+          var feed = SLOT_FEED[slot.id] || null;
+          var feedState = null;
+          if (feed) feedState = feed.verb === 'Approve' ? 'approved' : feed.verb === 'Edit' ? 'changes' : 'requested';
+          /* The log is the shared truth: when it holds a newer word on
+             this slot than this device does, the card follows the log. */
+          if (feedState && (!saved || !saved.ts || slotTsNewer(feed.ts, saved.ts))) {
+            if (feedState === 'approved') return { state: 'approved', saved: { state: 'approved', ts: feed.ts, who: feed.who, confirmed: true } };
+            if (feedState === 'changes') return { state: 'changes', saved: { state: 'changes', ts: feed.ts, who: feed.who, note: feed.note, confirmed: true } };
+            if (!slot.ready) return { state: 'requested', saved: { state: 'requested', ts: feed.ts, who: feed.who, confirmed: true } };
+          }
           if (saved && saved.state === 'approved') return { state: 'approved', saved: saved };
           if (saved && saved.state === 'changes') return { state: 'changes', saved: saved };
           if (slot.ready) return { state: 'ready', saved: saved };
           if (saved && saved.state === 'requested') return { state: 'requested', saved: saved };
+          if (feedState === 'requested') return { state: 'requested', saved: { state: 'requested', ts: feed.ts, who: feed.who, confirmed: true } };
           return { state: 'none', saved: saved };
         }
-        function postSlotAction(slot, verb, note) {
+        function confirmSlotAction(slot, actionId, attempt) {
+          loadSlotFeed().then(function (rows) {
+            var found = false;
+            if (rows) {
+              applySlotFeed(rows);
+              rows.forEach(function (r) {
+                var n = slotFeedRow(r);
+                if (n && n.actionId && n.actionId === actionId) found = true;
+                if (n && !n.actionId && n.cardid === slot.id) found = true;
+              });
+            }
+            var saved = slotSaved(slot.id);
+            if (!saved || saved.actionId !== actionId) { refreshAllSlotFlows(); return; }
+            if (found) {
+              saved.confirmed = true;
+              saveSlot(slot.id, saved);
+              refreshAllSlotFlows();
+              return;
+            }
+            if (attempt < 3) {
+              setTimeout(function () { confirmSlotAction(slot, actionId, attempt + 1); }, attempt === 0 ? 1500 : 3500);
+            } else {
+              saved.confirmed = false;
+              saveSlot(slot.id, saved);
+              refreshAllSlotFlows();
+            }
+          });
+        }
+        function postSlotAction(slot, verb, note, reuseId) {
           var who = calDecidingAs();
-          var actionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'a-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+          var actionId = reuseId || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'a-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36));
           try {
             fetch(CAL_DECISION_BRIDGE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ action: 'action', who: who, tab: 'week', section: 'Content Calendar', sectionid: 'week', card: slot.label || '', cardid: slot.id || '', verb: verb, note: note || '', actionid: actionId }) });
           } catch (e) {}
-          try {
-            var list = JSON.parse(window.localStorage.getItem('ccc-my-actions') || '[]');
-            if (!Array.isArray(list)) list = [];
-            list.push({ ts: new Date().toISOString(), who: who, tab: 'week', section: 'Content Calendar', sectionId: 'week', verb: verb, note: note || '', actionId: actionId });
-            if (list.length > 100) list = list.slice(list.length - 100);
-            window.localStorage.setItem('ccc-my-actions', JSON.stringify(list));
-          } catch (e) {}
+          if (!reuseId) {
+            try {
+              var list = JSON.parse(window.localStorage.getItem('ccc-my-actions') || '[]');
+              if (!Array.isArray(list)) list = [];
+              list.push({ ts: new Date().toISOString(), who: who, tab: 'week', section: 'Content Calendar', sectionId: 'week', verb: verb, note: note || '', actionId: actionId });
+              if (list.length > 100) list = list.slice(list.length - 100);
+              window.localStorage.setItem('ccc-my-actions', JSON.stringify(list));
+            } catch (e) {}
+          }
+          /* Verify against the log Muse actually reads; the card only
+             claims "in Muse's log" once the row shows up there. */
+          setTimeout(function () { confirmSlotAction(slot, actionId, 0); }, 600);
+          return actionId;
         }
         function slotComposerHtml() {
           return '<div class="slot-composer" hidden><textarea rows="3" aria-label="What should change?" placeholder="Tell Muse what to change \u2014 wording, image, timing, anything"></textarea>' +
@@ -3516,19 +3619,30 @@
             h += '<p class="slot-status">Not created yet \u00B7 nothing to review</p>' +
               '<div class="slot-btns"><button class="btn small" type="button" data-slot-act="request">Request ' + noun + '</button></div>';
           } else if (st === 'requested') {
-            h += '<p class="slot-status">Requested \u00B7 ' + slotWhen(saved.ts) + ' \u00B7 Muse is building it \u2014 it lands here for review when it is ready</p>';
+            if (saved && saved.confirmed) {
+              h += '<p class="slot-status ok">\u2713 Request in Muse\u2019s log \u00B7 ' + slotWhen(saved.ts) + ' \u00B7 Muse is building it \u2014 it lands here for review when it is ready</p>';
+            } else if (saved && saved.confirmed === false) {
+              h += '<p class="slot-status warn">Requested on this device \u00B7 ' + slotWhen(saved.ts) + ' \u00B7 not confirmed in Muse\u2019s log yet \u2014 Muse may not have seen it</p>' +
+                '<div class="slot-btns"><button class="btn small" type="button" data-slot-act="resend">Send again</button></div>';
+            } else {
+              h += '<p class="slot-status">Requested \u00B7 ' + slotWhen(saved.ts) + ' \u00B7 sending to Muse\u2019s log\u2026</p>';
+            }
           } else if (st === 'ready') {
             h += '<p class="slot-status ready">Ready for review \u00B7 preview copy is in the Temp Clips folder</p>' +
               '<div class="slot-btns"><a class="btn small ghost" href="' + reviewUrl + '" target="_blank" rel="noopener">Review ' + noun + ' \u2197</a>' +
               '<button class="btn small" type="button" data-slot-act="approve">Approve</button>' +
               '<button class="btn small red-ghost" type="button" data-slot-act="edit">Edit</button></div>' + slotComposerHtml();
           } else if (st === 'approved') {
-            h += '<p class="slot-status ok">\u2713 Approved \u00B7 ' + slotWhen(saved.ts) + '</p>' +
-              '<div class="slot-btns"><a class="btn small ghost" href="' + reviewUrl + '" target="_blank" rel="noopener">Review ' + noun + ' \u2197</a></div>';
+            h += '<p class="slot-status ok">\u2713 Approved \u00B7 ' + slotWhen(saved.ts) + (saved && saved.confirmed ? ' \u00B7 in Muse\u2019s log' : '') + '</p>' +
+              '<div class="slot-btns"><a class="btn small ghost" href="' + reviewUrl + '" target="_blank" rel="noopener">Review ' + noun + ' \u2197</a>' +
+              (saved && saved.confirmed === false ? '<button class="btn small" type="button" data-slot-act="resend">Send again</button>' : '') + '</div>' +
+              (saved && saved.confirmed === false ? '<p class="slot-status warn">Approval not confirmed in Muse\u2019s log yet \u2014 Muse may not have seen it</p>' : '');
           } else if (st === 'changes') {
             h += '<p class="slot-status changes">Changes requested \u00B7 ' + slotWhen(saved.ts) + ' \u00B7 Muse is reworking it</p>' +
               (saved.note ? '<p class="slot-note-text">Your note: \u201C' + escHtml(saved.note) + '\u201D</p>' : '') +
+              (saved && saved.confirmed === false ? '<p class="slot-status warn">Not confirmed in Muse\u2019s log yet \u2014 Muse may not have seen it</p>' : '') +
               '<div class="slot-btns"><a class="btn small ghost" href="' + reviewUrl + '" target="_blank" rel="noopener">Review ' + noun + ' \u2197</a>' +
+              (saved && saved.confirmed === false ? '<button class="btn small" type="button" data-slot-act="resend">Send again</button>' : '') +
               '<button class="btn small red-ghost" type="button" data-slot-act="edit">Edit</button></div>' + slotComposerHtml();
           }
           return h + '</div>';
@@ -3553,12 +3667,21 @@
             if (!slot) return;
             var act = btn.getAttribute('data-slot-act');
             if (act === 'request') {
-              saveSlot(slot.id, { state: 'requested', ts: new Date().toISOString(), who: calDecidingAs() });
-              postSlotAction(slot, slot.kind === 'story' ? 'Request story' : 'Request clip', '');
+              var reqId = postSlotAction(slot, slot.kind === 'story' ? 'Request story' : 'Request clip', '');
+              saveSlot(slot.id, { state: 'requested', ts: new Date().toISOString(), who: calDecidingAs(), actionId: reqId });
               refreshSlotFlows(slot);
             } else if (act === 'approve') {
-              saveSlot(slot.id, { state: 'approved', ts: new Date().toISOString(), who: calDecidingAs() });
-              postSlotAction(slot, 'Approve', '');
+              var appId = postSlotAction(slot, 'Approve', '');
+              saveSlot(slot.id, { state: 'approved', ts: new Date().toISOString(), who: calDecidingAs(), actionId: appId });
+              refreshSlotFlows(slot);
+            } else if (act === 'resend') {
+              var cur = slotSaved(slot.id);
+              if (!cur || !cur.state) return;
+              var verb = cur.state === 'approved' ? 'Approve' : cur.state === 'changes' ? 'Edit' : (slot.kind === 'story' ? 'Request story' : 'Request clip');
+              var rid = postSlotAction(slot, verb, cur.state === 'changes' ? (cur.note || '') : '', cur.actionId || null);
+              cur.actionId = rid;
+              delete cur.confirmed;
+              saveSlot(slot.id, cur);
               refreshSlotFlows(slot);
             } else if (act === 'edit') {
               var comp = flow.querySelector('.slot-composer');
@@ -3572,8 +3695,8 @@
               var note = ta3 ? ta3.value.replace(/\s+/g, ' ').trim() : '';
               var stEl = comp3 ? comp3.querySelector('.sc-status') : null;
               if (!note) { if (stEl) stEl.textContent = 'Write what should change first.'; if (ta3) ta3.focus(); return; }
-              saveSlot(slot.id, { state: 'changes', ts: new Date().toISOString(), who: calDecidingAs(), note: note });
-              postSlotAction(slot, 'Edit', note);
+              var editId = postSlotAction(slot, 'Edit', note);
+              saveSlot(slot.id, { state: 'changes', ts: new Date().toISOString(), who: calDecidingAs(), note: note, actionId: editId });
               refreshSlotFlows(slot);
             }
           });
@@ -3881,6 +4004,10 @@
            pressed state. Today's own day renders first, above the week. */
         setOffset(currentOffset, true);
         renderToday();
+        /* Reconcile with the log: requests / approvals / edit notes that
+           are in Muse's Actions feed show on this device too, even if
+           they were tapped somewhere else. */
+        loadSlotFeed().then(function (rows) { if (applySlotFeed(rows)) refreshAllSlotFlows(); });
       })();
     </script>
     <script>
